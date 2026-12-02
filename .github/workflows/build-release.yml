@@ -53,3 +53,17 @@ jobs:
           gh release create "v4.9-ci-${{ github.run_number }}" "$APK" \
             --title "CrimsonFeed v4.9 (CI build)" \
             --notes "Automated release build from GitHub Actions."
+
+      - name: Notify ntfy
+        if: success()
+        env:
+          NTFY_TOPIC: crimson-build-b875c470
+        run: |
+          TAG="v4.9-ci-${{ github.run_number }}"
+          URL="${{ github.server_url }}/${{ github.repository }}/releases/tag/$TAG"
+          curl -fsS \
+            -H "Title: CrimsonFeed $TAG ready" \
+            -H "Tags: rocket,android" \
+            -H "Click: $URL" \
+            -d "New build published: $URL" \
+            "https://ntfy.sh/$NTFY_TOPIC" > /dev/null
