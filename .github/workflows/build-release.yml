@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
+      RELEASE_TAG: latest
+      NTFY_TOPIC: crimsonfeed
     steps:
       - uses: actions/checkout@v4
 
@@ -50,23 +52,24 @@ jobs:
         run: |
           APK=$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)
           test -n "$APK"
-          gh release create "v4.9-ci-${{ github.run_number }}" "$APK" \
-            --title "CrimsonFeed v4.9 (CI build)" \
-            --notes "Automated release build from GitHub Actions."
+          gh release delete "$RELEASE_TAG" --yes --cleanup-tag || true
+          gh api -X DELETE "repos/${{ github.repository }}/git/refs/tags/$RELEASE_TAG" || true
+          gh release create "$RELEASE_TAG" "$APK" \
+            --title "CrimsonFeed (latest)" \
+            --notes "Automated release build from GitHub Actions." \
+            --target "$GITHUB_SHA"
 
       - name: Notify ntfy
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
-          NTFY_TOPIC: crimson-build-b875c470
         run: |
-          TAG="v4.9-ci-${{ github.run_number }}"
-          PAGE="${{ github.server_url }}/${{ github.repository }}/releases/tag/$TAG"
-          APK_URL=$(gh api "repos/${{ github.repository }}/releases/tags/$TAG" --jq '.assets[0].browser_download_url')
+          APK_URL=$(gh api "repos/${{ github.repository }}/releases/tags/$RELEASE_TAG" --jq '.assets[0].browser_download_url')
           test -n "$APK_URL"
           curl -fsS \
-            -H "Title: CrimsonFeed $TAG ready" \
-            -H "Tags: rocket,android" \
+            -H "Title: نجح البناء ✅" \
+            -H "Tags: white_check_mark,android" \
             -H "Click: $APK_URL" \
-            -d "Download APK: $APK_URL"$'\n'"Release: $PAGE" \
+            -H "Actions: view, تثبيت, $APK_URL" \
+            -d "تم بناء crimson بنجاح" \
             "https://ntfy.sh/$NTFY_TOPIC" > /dev/null
