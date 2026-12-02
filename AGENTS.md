@@ -33,6 +33,12 @@ Builds on a headless Debian machine with ~3.7GB RAM; never suggest Android Studi
 - Firebase/Google Services is applied with a `WARN` missing-services strategy and no `google-services.json`; Firebase deps are commented out. Don't assume Firebase works.
 - `app/build.gradle.kts` defines `archiveReleaseApk` and `stageProtectedRelease`. They write APKs/zips/HTML to absolute paths (including `/.aistudio/...` outside the repo) and hardcode `v4.9` filenames. Don't run them casually; update version strings there when bumping the app.
 
+## Repository / CI
+- Active remote is `https://github.com/BlidaServices/crimson` (public); `origin` points here. The old repository `BlidaServices/CrimsonFeed` is forgotten: never touch, inspect, push to, or delete anything there.
+- `.github/workflows/build-release.yml` runs on `workflow_dispatch` only. When I ask, you may trigger and watch this remote GitHub Action with `gh`; local Gradle builds are still forbidden for you to run.
+- The workflow publishes one fixed release tag `latest` (old release/tag and APK asset are deleted first, so only `app-release.apk` remains). Do not switch back to per-run tag names.
+- Build notifications go to ntfy topic `crimsonfeed`: title `نجح البناء ✅`, body `تم بناء crimson بنجاح`, plus a `تثبيت` button pointing to the `latest` APK download URL. Keep that format and topic.
+
 ## Codebase map
 - Entry: `MainActivity` -> `ui/CrimsonFeedApp.kt` (nav/scaffold) -> `ui/viewmodel/MainViewModel.kt`.
 - Data: `data/repository/RssRepository.kt` (sync/parse), `data/local/*` (Room), `data/remote/*` (Gemini, DeepL, Telegram, SmartRssParser), `data/backup`, `data/opml`, `data/preferences/SettingsRepository.kt`.
@@ -48,5 +54,5 @@ Builds on a headless Debian machine with ~3.7GB RAM; never suggest Android Studi
 ## 🚫 Critical Off-Limits (DO NOT TOUCH)
 1. NEVER delete, modify, or move any directories or files inside `~/.gradle/` or `~/.android/`. These are crucial caches (modules-2 and wrapper/dists) that took hours to download and are needed for fast offline builds. Treat them as read-only.
 2. NEVER run `./gradlew clean` unless I explicitly ask for it, as it destroys the build cache we rely on for speed.
-3. NEVER create, modify, or delete files outside the project root directory (`/home/bidjad/android/projects/crimsonfeed/`).
+3. NEVER create, modify, or delete files outside the project root directory (the current workspace root). This includes the old `BlidaServices/CrimsonFeed` repository — forget it entirely.
 4. If a task requires modifying build configuration (like build.gradle.kts), warn me first and ask for permission.
